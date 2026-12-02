@@ -1,0 +1,52 @@
+# project-status
+
+A Claude Code mod that keeps a pane beside the chat with the current project's git state and a checklist of project conventions, so you can see at a glance what a project is missing.
+
+```
+bookcli
+⎇ main  1 changed  ↑1
+
+✓ README.md
+✓ git repository
+✓ .env.example
+✓ .env in .gitignore
+✓ pyproject.toml
+✓ Python 3.12+
+✓ uv.lock
+✓ .venv
+✗ .envrc (direnv)  use export VIRTUAL_ENV + PATH_add
+
+1 to fix
+```
+
+## What it checks
+
+- Every project: a `README.md` and a git repository
+- When a `.env` exists: an `.env.example` beside it, and `.env` ignored by git (the mod only checks that files exist; it never reads `.env`)
+- Python projects (a `pyproject.toml` or `.py` files at the top): `pyproject.toml`, `requires-python` of 3.12 or newer, `uv.lock`, `.venv`, and an `.envrc` that uses `export VIRTUAL_ENV` with `PATH_add` rather than `source .venv/bin/activate`
+
+The branch line shows uncommitted changes and commits ahead (↑) or behind (↓) the upstream, in red on `main` or `master`. Each failing check shows a hint for fixing it.
+
+The checks follow one person's conventions (uv, direnv, Python 3.12+). Change `buildReport` in `hooks/register.tsx` to fit your own.
+
+## Using it
+
+The pane opens by itself when a session starts in a git repository or project folder, on a terminal at least 144 columns wide. `/project-status` opens it at any width. It refreshes after each Bash, Edit or Write call, at the end of each turn, and every 15 seconds.
+
+## Install
+
+At the prompt of a Claude Code terminal session:
+
+```
+/plugin install project-status --marketplace DJdeGoede/claude-project-status
+```
+
+Answer `y` to add the marketplace, then pick a scope (user scope loads it in every session).
+
+From a shell:
+
+```
+claude plugin install project-status --marketplace DJdeGoede/claude-project-status
+```
+
+In the desktop app: click + next to the prompt box, then Plugins, Add marketplace with `DJdeGoede/claude-project-status`, then Add plugin.

@@ -1,0 +1,7 @@
+{
+  "name": "project-status",
+  "version": "0.1.0",
+  "description": "A pane beside the chat with the project's git state and a checklist of its conventions",
+  "license": "MIT",
+  "types": "./types/index.d.ts"
+}
