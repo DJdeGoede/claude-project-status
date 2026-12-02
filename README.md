@@ -31,7 +31,7 @@ The checks follow one person's conventions (uv, direnv, Python 3.12+). Change `b
 
 ## Using it
 
-The pane opens by itself when a session starts in a git repository or project folder, on a terminal at least 144 columns wide. `/project-status` opens it at any width. It refreshes after each Bash, Edit or Write call, at the end of each turn, and every 15 seconds.
+The pane opens by itself when a session starts in a project that needs work (a failing check, uncommitted changes, or commits ahead of or behind the upstream), on a terminal at least 144 columns wide. `/project-status` opens it at any width. It refreshes after each Bash, Edit or Write call, at the end of each turn, and every 15 seconds.
 
 ## Install
 

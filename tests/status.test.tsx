@@ -1,6 +1,6 @@
 import { expect, test } from 'claude-code/testing'
 
-import { envrcOk, parseStatus, pythonVersionOk } from '../hooks/register'
+import { envrcOk, needsWork, parseStatus, pythonVersionOk } from '../hooks/register'
 
 test('git status header is parsed', () => {
   expect(parseStatus('## main...origin/main [ahead 2, behind 1]\n M a.py\n?? b.py\n')).toEqual({
@@ -18,6 +18,18 @@ test('python version and envrc conventions', () => {
   expect(pythonVersionOk('[project]\nname = "x"')).toBe(false)
   expect(envrcOk('export VIRTUAL_ENV="$PWD/.venv"\nPATH_add "$VIRTUAL_ENV/bin"\n')).toBe(true)
   expect(envrcOk('source .venv/bin/activate\n')).toBe(false)
+})
+
+test('the pane only opens by itself when there is work', () => {
+  const clean = {
+    name: 'p', cwd: '/p', isRepo: true, branch: 'main', dirty: 0, ahead: 0, behind: 0,
+    checks: [{ label: 'README.md', ok: true }],
+  }
+  expect(needsWork(clean)).toBe(false)
+  expect(needsWork({ ...clean, dirty: 1 })).toBe(true)
+  expect(needsWork({ ...clean, ahead: 1 })).toBe(true)
+  expect(needsWork({ ...clean, behind: 1 })).toBe(true)
+  expect(needsWork({ ...clean, checks: [{ label: '.venv', ok: false }] })).toBe(true)
 })
 
 const PANE = {

@@ -46,6 +46,10 @@ export function envrcOk(envrc: string): boolean {
   return /VIRTUAL_ENV=/.test(envrc) && /PATH_add/.test(envrc) && !/source\s+\S*\.venv\/bin\/activate/.test(envrc)
 }
 
+export function needsWork(r: Report): boolean {
+  return r.checks.some(c => !c.ok) || r.dirty > 0 || r.ahead > 0 || r.behind > 0
+}
+
 async function buildReport($: EngineInterface): Promise<Report> {
   const cwd = await $.session.cwd()
   const at = (name: string) => `${cwd}/${name}`
@@ -105,7 +109,7 @@ export const register: Register = on => {
     await refresh($)
     $.clock.every(15000, () => void refresh($))
     const current = await read($, report)
-    if (current && (current.isRepo || current.checks.length > 2)) {
+    if (current && needsWork(current)) {
       void $.ui.open({ id: PANE, title: 'Project' })
     }
     return result
