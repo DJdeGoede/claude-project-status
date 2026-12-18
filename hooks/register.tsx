@@ -46,6 +46,17 @@ export function envrcOk(envrc: string): boolean {
   return /VIRTUAL_ENV=/.test(envrc) && /PATH_add/.test(envrc) && !/source\s+\S*\.venv\/bin\/activate/.test(envrc)
 }
 
+export function inProjectsSubfolder(cwd: string, home: string): boolean {
+  const projects = `${home.replace(/\/+$/, '')}/projects/`
+  return cwd.startsWith(projects) && cwd.length > projects.length
+}
+
+async function homeDir($: EngineInterface): Promise<string | null> {
+  const run = await $.process.run(['printenv', 'HOME'], { timeoutMs: 3000 }).catch(() => null)
+  const home = run?.exitCode === 0 ? run.stdout.trim() : ''
+  return home || null
+}
+
 export function needsWork(r: Report): boolean {
   return r.checks.some(c => !c.ok) || r.dirty > 0 || r.ahead > 0 || r.behind > 0
 }
@@ -109,7 +120,8 @@ export const register: Register = on => {
     await refresh($)
     $.clock.every(15000, () => void refresh($))
     const current = await read($, report)
-    if (current && needsWork(current)) {
+    const home = await homeDir($)
+    if (current && home && inProjectsSubfolder(current.cwd, home) && needsWork(current)) {
       void $.ui.open({ id: PANE, title: 'Project' })
     }
     return result
