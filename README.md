@@ -3,20 +3,11 @@
 A Claude Code mod that floats a small card above the prompt with the current project's git state and the project conventions it still misses, so you can see at a glance what a project needs.
 
 ```
-bookcli
-⎇ main  1 changed  ↑1
-
-✓ README.md
-✓ git repository
-✓ .env.example
-✓ .env in .gitignore
-✓ pyproject.toml
-✓ Python 3.12+
-✓ uv.lock
-✓ .venv
-✗ .envrc (direnv)  use export VIRTUAL_ENV + PATH_add
-
-1 to fix
+╭──────────────────────────────────────────────────────╮
+│ bookcli                                              │
+│ ⎇ main  1 changed  ↑1                                │
+│ ✗ .envrc (direnv)  use export VIRTUAL_ENV + PATH_add │
+╰──────────────────────────────────────────────────────╯
 ```
 
 ## What it checks
