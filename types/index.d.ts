@@ -13,6 +13,6 @@ export type Report = {
 
 declare module 'claude-code' {
   interface PluginState {
-    'project-status': { report: Shaped<Report | null> }
+    'project-status': { report: Shaped<Report | null>; override: boolean | null }
   }
 }

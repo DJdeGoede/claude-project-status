@@ -3,8 +3,9 @@ import type { EngineInterface, Register } from 'claude-code'
 
 import type { Check, Report } from '../types'
 
-const PANE = 'project-status'
 const report = atom({ plugin: 'project-status', key: 'report' } as const, null, { shape: 'report-1' })
+const override = atom({ plugin: 'project-status', key: 'override' } as const, null)
+let home: string | null = null
 
 async function exists($: EngineInterface, path: string): Promise<boolean> {
   try {
@@ -59,6 +60,10 @@ async function homeDir($: EngineInterface): Promise<string | null> {
 
 export function needsWork(r: Report): boolean {
   return r.checks.some(c => !c.ok) || r.dirty > 0 || r.ahead > 0 || r.behind > 0
+}
+
+export function cardVisible(r: Report, pinned: boolean | null, homePath: string | null): boolean {
+  return pinned ?? (homePath !== null && inProjectsSubfolder(r.cwd, homePath) && needsWork(r))
 }
 
 async function buildReport($: EngineInterface): Promise<Report> {
@@ -116,21 +121,19 @@ async function refresh($: EngineInterface): Promise<void> {
 export const register: Register = on => {
   on('session.start', async ($, e, next) => {
     const result = await next(e)
-    await $.command.register({ name: 'project-status', description: 'Show the project status pane' })
+    await $.command.register({ name: 'project-status', description: 'Show or hide the project status card' })
+    home = await homeDir($)
     await refresh($)
     $.clock.every(15000, () => void refresh($))
-    const current = await read($, report)
-    const home = await homeDir($)
-    if (current && home && inProjectsSubfolder(current.cwd, home) && needsWork(current)) {
-      void $.ui.open({ id: PANE, title: 'Project' })
-    }
     return result
   })
 
   on('command.run', { command: 'project-status' }, async $ => {
     await refresh($)
-    await $.ui.open({ id: PANE, title: 'Project' })
-    return { text: 'Project status pane opened.' }
+    const r = await read($, report)
+    const shown = r !== null && cardVisible(r, await read($, override), home)
+    await update($, override, () => !shown)
+    return { text: shown ? 'Project status card hidden.' : 'Project status card shown.' }
   })
 
   on('tool.call', async ($, e, next) => {
@@ -146,35 +149,34 @@ export const register: Register = on => {
     return next(e)
   })
 
-  on('ui.render', { component: 'Pane', requestId: PANE }, async ($, e) => {
+  on('ui.render', { component: 'BesidePrompt' }, async ($, e, next) => {
     const { Box, Text } = $.ui.resolve(e)
     const r = await read($, report)
-    if (r === null) {
-      return <Text dimColor>Reading project…</Text>
+    if (r === null || !cardVisible(r, await read($, override), home) || e.props.floatColumns < 24) {
+      return next(e)
     }
 
-    const failing = r.checks.filter(c => !c.ok).length
+    const failing = r.checks.filter(c => !c.ok)
     const sync = [r.ahead > 0 ? `↑${r.ahead}` : '', r.behind > 0 ? `↓${r.behind}` : ''].filter(Boolean).join(' ')
 
     return (
-      <Box flexDirection="column">
-        <Text bold>{r.name}</Text>
-        {r.isRepo && (
-          <Text color={r.branch === 'main' || r.branch === 'master' ? 'error' : 'success'}>
-            ⎇ {r.branch ?? 'detached'}
-            {r.dirty > 0 ? `  ${r.dirty} changed` : '  clean'}
-            {sync ? `  ${sync}` : ''}
-          </Text>
-        )}
-        <Text> </Text>
-        {r.checks.map(c => (
-          <Text>
-            <Text color={c.ok ? 'success' : 'error'}>{c.ok ? '✓' : '✗'}</Text> {c.label}
-            {!c.ok && c.hint ? <Text dimColor>  {c.hint}</Text> : null}
-          </Text>
-        ))}
-        <Text> </Text>
-        <Text dimColor>{failing === 0 ? 'All conventions met' : `${failing} to fix`}</Text>
+      <Box width={0}>
+        <Box position="absolute" anchor="above" right={0} borderStyle="round" flexDirection="column" paddingX={1}>
+          <Text bold>{r.name}</Text>
+          {r.isRepo && (
+            <Text color={r.branch === 'main' || r.branch === 'master' ? 'error' : 'success'}>
+              ⎇ {r.branch ?? 'detached'}
+              {r.dirty > 0 ? `  ${r.dirty} changed` : '  clean'}
+              {sync ? `  ${sync}` : ''}
+            </Text>
+          )}
+          {failing.map(c => (
+            <Text>
+              <Text color="error">✗</Text> {c.label}
+              {c.hint ? <Text dimColor>  {c.hint}</Text> : null}
+            </Text>
+          ))}
+        </Box>
       </Box>
     )
   })

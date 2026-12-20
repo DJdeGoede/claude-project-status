@@ -1,6 +1,6 @@
 # project-status
 
-A Claude Code mod that keeps a pane beside the chat with the current project's git state and a checklist of project conventions, so you can see at a glance what a project is missing.
+A Claude Code mod that floats a small card above the prompt with the current project's git state and the project conventions it still misses, so you can see at a glance what a project needs.
 
 ```
 bookcli
@@ -31,7 +31,7 @@ The checks follow one person's conventions (uv, direnv, Python 3.12+). Change `b
 
 ## Using it
 
-The pane opens by itself when a session starts in a project that needs work (a failing check, uncommitted changes, or commits ahead of or behind the upstream), on a terminal at least 144 columns wide. `/project-status` opens it at any width. It refreshes after each Bash, Edit or Write call, at the end of each turn, and every 15 seconds.
+The card shows by itself, bottom right above the prompt, while a project under `~/projects/` needs work (a failing check, uncommitted changes, or commits ahead of or behind the upstream), and disappears once it doesn't. It lists only the failing checks, so it is as tall as what needs fixing. `/project-status` shows or hides it for the rest of the session. The card is drawn in the terminal's fullscreen layout only, and hides while Claude Code asks you something. It refreshes after each Bash, Edit or Write call, at the end of each turn, and every 15 seconds.
 
 ## Install
 

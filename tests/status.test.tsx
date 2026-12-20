@@ -1,6 +1,6 @@
 import { expect, test } from 'claude-code/testing'
 
-import { envrcOk, needsWork, parseStatus, pythonVersionOk } from '../hooks/register'
+import { cardVisible, envrcOk, needsWork, parseStatus, pythonVersionOk } from '../hooks/register'
 
 test('git status header is parsed', () => {
   expect(parseStatus('## main...origin/main [ahead 2, behind 1]\n M a.py\n?? b.py\n')).toEqual({
@@ -20,7 +20,7 @@ test('python version and envrc conventions', () => {
   expect(envrcOk('source .venv/bin/activate\n')).toBe(false)
 })
 
-test('the pane only opens by itself when there is work', () => {
+test('the card only shows by itself when there is work', () => {
   const clean = {
     name: 'p', cwd: '/p', isRepo: true, branch: 'main', dirty: 0, ahead: 0, behind: 0,
     checks: [{ label: 'README.md', ok: true }],
@@ -30,20 +30,19 @@ test('the pane only opens by itself when there is work', () => {
   expect(needsWork({ ...clean, ahead: 1 })).toBe(true)
   expect(needsWork({ ...clean, behind: 1 })).toBe(true)
   expect(needsWork({ ...clean, checks: [{ label: '.venv', ok: false }] })).toBe(true)
+
+  const inProjects = { ...clean, cwd: '/home/me/projects/p', dirty: 1 }
+  expect(cardVisible(inProjects, null, '/home/me')).toBe(true)
+  expect(cardVisible({ ...inProjects, dirty: 0 }, null, '/home/me')).toBe(false)
+  expect(cardVisible({ ...inProjects, cwd: '/tmp/p' }, null, '/home/me')).toBe(false)
+  expect(cardVisible(inProjects, false, '/home/me')).toBe(false)
+  expect(cardVisible({ ...inProjects, dirty: 0 }, true, '/home/me')).toBe(true)
 })
 
-const PANE = {
+const CARD = {
   plugin: 'project-status',
-  component: 'Pane',
-  requestId: 'project-status',
-  props: {
-    title: 'Project',
-    isFocused: false,
-    bodyColumns: 40,
-    placement: 'dock',
-    scroll: { offset: 0, bodyRows: 20 },
-    view: {},
-  },
+  component: 'BesidePrompt',
+  props: { maxColumns: 20, floatRows: 20, floatColumns: 80, isWorking: false, view: {} },
 } as const
 
 const FILES: Record<string, string> = {
@@ -53,7 +52,7 @@ const FILES: Record<string, string> = {
   '/p/bookcli/.venv': '',
 }
 
-test('the pane shows the project and what is left to fix', async ($, on) => {
+test('/project-status shows the card with the project and what is left to fix', async ($, on) => {
   on('session.cwd', () => ({ value: '/p/bookcli' }))
   on('process.run', (_, e) => ({
     value: {
@@ -75,12 +74,16 @@ test('the pane shows the project and what is left to fix', async ($, on) => {
   on('tool.call', () => ({ result: {} }))
 
   await $.tool.call({ tool: 'Bash', command: 'ls' })
+  await $.command.run({
+    command: 'project-status', args: '', origin: { kind: 'composer' },
+    presentation: { isFullscreen: true, columns: 160 },
+  })
 
   for (const surface of ['terminal', 'desktop'] as const) {
-    const ui = await $.ui.mount({ ...PANE, surface })
+    const ui = await $.ui.mount({ ...CARD, surface })
     expect((await ui.find({ type: 'Text', text: /^bookcli$/ }))?.text).toBe('bookcli')
     expect((await ui.find({ type: 'Text', text: /changed/ }))?.text).toBe('⎇ main  1 changed')
-    expect((await ui.find({ type: 'Text', text: /to fix/ }))?.text).toBe('1 to fix')
+    expect((await ui.find({ type: 'Text', text: /\.envrc/ }))?.text).toBe('✗ .envrc (direnv)  add .envrc')
     await ui.unmount()
   }
 })
